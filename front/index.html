@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>여행 기록 서비스</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <main class="app">
+        <header class="app-header">
+            <h1>여행 기록</h1>
+            <p>여행을 만들고, 각 여행 안에 사진과 한줄 기록을 남긴다.</p>
+        </header>
+
+        <section class="trip-create-section">
+            <h2>새 여행 추가</h2>
+
+            <form id="tripForm" class="trip-form">
+                <div class="input-group">
+                    <label for="tripTitle">여행 제목</label>
+                    <input type="text" id="tripTitle" placeholder="예: 제주도 여행" required />
+                </div>
+
+                <div class="input-group">
+                    <label for="tripLocation">장소</label>
+                    <input type="text" id="tripLocation" placeholder="예: 제주" required />
+                </div>
+
+                <div class="date-row">
+                    <div class="input-group">
+                        <label for="tripStartDate">시작 날짜</label>
+                        <input type="date" id="tripStartDate" required />
+                    </div>
+
+                    <div class="input-group">
+                        <label for="tripEndDate">종료 날짜</label>
+                        <input type="date" id="tripEndDate" required />
+                    </div>
+                </div>
+
+                <button type="submit">여행 저장</button>
+            </form>
+
+            <p id="message" class="message"></p>
+        </section>
+
+        <section class="content-layout">
+            <aside class="trip-list-section">
+                <div class="section-title-row">
+                    <h2>여행 목록</h2>
+                    <button id="refreshTripButton" class="small-button">새로고침</button>
+                </div>
+
+                <div id="tripList" class="trip-list">
+                    <!-- 여행 목록이 JS로 들어옴 -->
+                </div>
+            </aside>
+
+            <section class="record-section">
+                <div id="emptyRecordPanel" class="empty-record-panel">
+                    <h2>여행을 선택하세요</h2>
+                    <p>왼쪽 여행 목록에서 여행을 누르면 해당 여행의 기록을 볼 수 있습니다.</p>
+                </div>
+
+                <div id="recordPanel" class="record-panel hidden">
+                    <div class="section-title-row">
+                        <div>
+                            <h2 id="selectedTripTitle">여행 기록</h2>
+                            <p id="selectedTripInfo" class="selected-trip-info"></p>
+                        </div>
+
+                        <button id="deleteTripButton" class="danger-small-button">
+                            여행 삭제
+                        </button>
+                    </div>
+
+                    <form id="recordForm" class="record-form">
+                        <h3 id="recordFormTitle">기록 추가</h3>
+
+                        <div class="input-group">
+                            <label for="recordComment">한줄 코멘트</label>
+                            <input
+                                type="text"
+                                id="recordComment"
+                                placeholder="예: 우연히 들어간 골목이 제일 기억에 남았다."
+                                required
+                            />
+                        </div>
+
+                        <div class="input-group">
+                            <label for="recordImage">사진</label>
+                            <input type="file" id="recordImage" accept="image/*" />
+                            <p class="help-text">
+                                기록 추가 시 사진을 선택하세요. 수정할 때 사진을 안 고르면 기존 사진을 유지할 수 있습니다.
+                            </p>
+                        </div>
+
+                        <div class="record-form-buttons">
+                            <button type="submit" id="recordSubmitButton">
+                                기록 저장
+                            </button>
+
+                            <button type="button" id="cancelEditButton" class="sub-button hidden">
+                                수정 취소
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="record-list-header">
+                        <h3>기록 목록</h3>
+                    </div>
+
+                    <div id="recordList" class="record-list">
+                        <!-- 기록 목록이 JS로 들어옴 -->
+                    </div>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>     

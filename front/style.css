@@ -1,0 +1,270 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: #f5f6f8;
+    color: #222;
+}
+
+.app {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 20px;
+}
+
+.app-header {
+    margin-bottom: 28px;
+}
+
+.app-header h1 {
+    margin: 0 0 8px;
+    font-size: 34px;
+}
+
+.app-header p {
+    margin: 0;
+    color: #666;
+}
+
+.trip-create-section,
+.trip-list-section,
+.record-section {
+    background-color: white;
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+.trip-create-section {
+    margin-bottom: 24px;
+}
+
+h2,
+h3 {
+    margin-top: 0;
+}
+
+.input-group {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 16px;
+}
+
+.input-group label {
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.input-group input {
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    font-size: 15px;
+}
+
+.date-row {
+    display: flex;
+    gap: 12px;
+}
+
+.date-row .input-group {
+    flex: 1;
+}
+
+button {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 14px;
+    background-color: #222;
+    color: white;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: #444;
+}
+
+.small-button,
+.sub-button {
+    background-color: #eee;
+    color: #222;
+}
+
+.small-button:hover,
+.sub-button:hover {
+    background-color: #ddd;
+}
+
+.danger-small-button,
+.delete-record-button {
+    background-color: #e74c3c;
+}
+
+.danger-small-button:hover,
+.delete-record-button:hover {
+    background-color: #c0392b;
+}
+
+.edit-record-button {
+    background-color: #555;
+}
+
+.edit-record-button:hover {
+    background-color: #333;
+}
+
+.message {
+    margin: 14px 0 0;
+    color: #3366cc;
+    font-size: 14px;
+}
+
+.content-layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 24px;
+    align-items: start;
+}
+
+.section-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.section-title-row h2 {
+    margin-bottom: 4px;
+}
+
+.trip-list,
+.record-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.trip-card {
+    border: 1px solid #eee;
+    border-radius: 14px;
+    padding: 16px;
+    background-color: #fafafa;
+    cursor: pointer;
+}
+
+.trip-card:hover {
+    background-color: #f0f0f0;
+}
+
+.trip-card.active {
+    border-color: #222;
+    background-color: #f1f1f1;
+}
+
+.trip-card h3 {
+    margin: 0 0 8px;
+    font-size: 17px;
+}
+
+.trip-card p {
+    margin: 4px 0;
+    color: #555;
+    font-size: 14px;
+}
+
+.empty-message,
+.help-text,
+.selected-trip-info {
+    color: #777;
+    font-size: 14px;
+}
+
+.empty-record-panel {
+    min-height: 300px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.record-form {
+    border: 1px solid #eee;
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 24px;
+    background-color: #fafafa;
+}
+
+.record-form-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.record-form-buttons button {
+    flex: 1;
+}
+
+.record-list-header {
+    margin-bottom: 12px;
+}
+
+.record-card {
+    border: 1px solid #eee;
+    border-radius: 14px;
+    overflow: hidden;
+    background-color: #fafafa;
+}
+
+.record-image {
+    width: 100%;
+    height: 240px;
+    object-fit: cover;
+    display: block;
+    background-color: #eee;
+}
+
+.record-body {
+    padding: 16px;
+}
+
+.record-body p {
+    margin: 0 0 10px;
+    line-height: 1.5;
+}
+
+.record-meta {
+    color: #777;
+    font-size: 13px;
+}
+
+.record-buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.record-buttons button {
+    flex: 1;
+}
+
+.hidden {
+    display: none;
+}
+
+@media (max-width: 820px) {
+    .content-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .date-row {
+        flex-direction: column;
+        gap: 0;
+    }
+}
