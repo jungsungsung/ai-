@@ -1,9 +1,13 @@
 const express = require("express");
 const multer = require("multer");
-
-const upload = multer({ dest: "uploads/" });
 const path = require("path");
 const fs = require("fs");
+const pool = require("./db");
+
+const uploadDir = path.join(__dirname, "..", "uploads");
+const upload = multer({ dest: uploadDir });
+
+
 
 const app = express();
 const PORT = 3000;
@@ -20,197 +24,491 @@ app.use(express.json());
 app.use(
     express.static(path.join(__dirname, "front"))
 );
-app.use("/uploads", express.static("uploads"));
+app.use("/uploads", express.static(uploadDir));
+
+//여행 기록 삭제 보조 함수
 
 
-// app.get("/",(req,res)=>{
-//     console.log("여행 기록 서버 실행 중");
-//     res.redirect("index.html");
-// });
-
-
-app.get("/api/trips",(req,res)=>{
-    res.json({
-        trips:trips
-    });
-});     
-
-app.get("/api/trips/:tripId/records",(req,res)=>{
-    const tripId = Number(req.params.tripId);
-    const tripIndex = trips.findIndex((trip)=>trip.id == tripId);
-
-    if(tripIndex == -1){
-        return res.status(404).json({
-            message:"일치하는 tripId를 찾을 수 없습니다"
-        });
+// 파일이 존재하면 삭제하는 함수
+async function deleteFileIfExists(
+    filePath,
+    errorMessage
+) {
+    if (!filePath) {
+        return;
     }
 
-    res.status(200).json({
-        message : "해당 여행을 불러왔습니다",
-        records : trips[tripIndex].records
-    });
-});
-
-app.post("/api/trips",(req,res)=>{  
-    const {title,location,startDate,endDate} = req.body;
-
-    const newTrip = {
-        id:nextTripId,
-        title:title,
-        location:location,
-        startDate:startDate,
-        endDate:endDate,
-        createdAt:new Date().toISOString(),
-        duration:(new Date(endDate)-new Date(startDate)) / (1000*60*60*24),
-        records : []
-    };
-
-    trips.push(newTrip) ;
-    nextTripId++;
-    
-
-    res.status(201).json({
-        message:"여행이 저장되었습니다",
-        trip:newTrip
-    });
-});
-
-app.post("/api/trips/:selectedTripId/records",upload.single("image"),(req,res)=>{
-
-    //요청 패스에서 trip id 를 가져온 후 실제로 trips 배열에 해당 id가 있는지 확인
-    const tripId = Number(req.params.selectedTripId);
-    const tripIndex = trips.findIndex((trip)=>trip.id === tripId);
-
-    if(tripIndex == -1){
-        return res.status(404).json({
-            message:"해당 trip id를 찾을 수 없습니다"
-        });
-    }
-
-    const newRecord ={
-        id : nextRecordId,
-        comment : req.body.comment,
-        imagePath: req.file? `/uploads/${req.file.filename}` : null,
-        createdAt : new Date().toISOString()
-    };
-
-    trips[tripIndex].records.push(newRecord);
-    nextRecordId++;
-
-    res.status(201).json({
-        message : "여행 기록이 저장되었습니다"
-    });
-});
-
-app.delete("/api/trips/:tripId",(req,res)=>{
-    const tripId = Number(req.params.tripId);
-
-    const tripIndex = trips.findIndex((trip)=>{
-        return trip.id === tripId
-    });
-
-    if(tripIndex == -1){
-        return res.status(404).json({
-            message:"해당 trip id를 찾을 수 없습니다",
-        });
-    }
-    
-    const deletedTrip = trips.splice(tripIndex,1);
-
-    res.json({
-        message:"여행 기록이 삭제되었습니다",
-        trip:deletedTrip[0]
-    });
-})
-
-app.delete("/api/trips/:tripId/records/:recordId", (req, res) => {
-    const tripId = Number(req.params.tripId);
-    const recordId = Number(req.params.recordId);
-
-    const tripIndex = trips.findIndex((trip) => trip.id === tripId);
-
-    if (tripIndex === -1) {
-        return res.status(404).json({
-            message: "해당 tripId를 가진 여행을 찾을 수 없습니다."
-        });
-    }
-
-    const recordIndex = trips[tripIndex].records.findIndex(
-        (record) => record.id === recordId
-    );
-
-    if (recordIndex === -1) {
-        return res.status(404).json({
-            message: "해당 recordId를 가진 기록을 찾을 수 없습니다."
-        });
-    }
-
-    const [deletedRecord] = trips[tripIndex].records.splice(recordIndex, 1);
-
-    // 실제 파일에서 삭제
-    if (deletedRecord.file) {
-    fs.unlink(deletedRecord.file, (error) => {
-        if (!error) {
-            console.log("이미지 파일 삭제 성공");
-            return;
+    try {
+        await fs.promises.unlink(filePath);
+    } catch (fileError) {
+        // 이미 파일이 없다면 문제없는 것으로 처리
+        if (fileError.code !== "ENOENT") {
+            console.error(
+                errorMessage,
+                fileError
+            );
         }
-
-        if (error.code === "ENOENT") {
-            console.log("삭제할 이미지 파일이 이미 없습니다.");
-            return;
-        }
-
-        console.error("이미지 파일 삭제 실패:", error);
-    });
+    }
 }
 
-    return res.status(200).json({
-        message: "기록이 삭제되었습니다.",
-        record: deletedRecord
-    });
+
+
+//여행 관련 api
+
+/////////////////////////////////////////////////////////
+// 여행 기록 조회
+app.get("/api/trips", async (req, res) => {
+    try {
+        const result = await pool.query(`
+            
+        SELECT
+            id,
+            title,
+            location,
+            start_date AS "startDate",
+            end_date AS "endDate",
+            created_at AS "createdAt",
+            end_date - start_date AS duration
+        
+        FROM trips
+        ORDER BY id ASC
+        `);
+
+        res.status(200).json({
+            trips: result.rows
+        });
+    }
+    catch (error) {
+        console.error("여행 목록 조회 오류", error);
+        res.status(500).json({
+            message: "여행 목록을 불러오지 못했습니다"
+        });
+    }
+
+
 });
 
-// app.delete("api/trips")
+// 
+app.post("/api/trips", async (req, res) => {
+    const {
+        title,
+        location,
+        startDate,
+        endDate
+    } = req.body;
+
+    if (!title || !location || !startDate || !endDate) {
+        return res.status(400).json({
+            message: "여행 정보를 모두 입력해 주세요."
+        });
+    }
+
+    try {
+        const result = await pool.query(
+            `
+            INSERT INTO trips (
+                title,
+                location,
+                start_date,
+                end_date
+            )
+            VALUES ($1, $2, $3, $4)
+            RETURNING
+                id,
+                title,
+                location,
+                start_date AS "startDate",
+                end_date AS "endDate",
+                created_at AS "createdAt",
+                end_date - start_date AS duration
+            `,
+            [
+                title,
+                location,
+                startDate,
+                endDate
+            ]
+        );
+
+        const newTrip = result.rows[0];
+
+        res.status(201).json({
+            message: "여행이 저장되었습니다.",
+            trip: newTrip
+        });
+    } catch (error) {
+        console.error("여행 생성 오류:", error);
+
+        res.status(500).json({
+            message: "여행을 저장하지 못했습니다."
+        });
+    }
+});
 
 
 
-app.patch("/api/trips/:tripId/records/:recordId",upload.single("image"),(req,res)=>{
+app.delete("/api/trips/:tripId", async (req, res) => {
+    try {
+        const tripId = Number(req.params.tripId);
+
+
+
+        const result = await pool.query(
+            `
+            DELETE FROM trips
+            WHERE id = $1
+            RETURNING
+                id,
+                title,
+                location,
+                start_date AS "startDate",
+                end_date AS "endDate",
+                created_at AS "createdAt"
+            `
+            ,
+            [tripId]
+        );
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                message: "해당 tripId를 찾을 수 없습니다."
+            });
+        }
+
+        res.status(200).json({
+            message: "여행이 삭제되었습니다",
+            trip: result.rows[0]
+        });
+    }
+    catch (error) {
+        console.error("여행 삭제 오류 : ", error);
+
+        res.status(500).json({
+            message: "여행을 삭제하던 중 오류가 발생하였습니다."
+        });
+    }
+});
+
+
+/////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////
+//여행 기록 관련 api
+
+app.get("/api/trips/:tripId/records", async (req, res) => {
+    try {
+        const tripId = Number(req.params.tripId);
+
+        if (Number.isNaN(tripId)) {
+            return res.status(400).json({
+                message: "tripId는 숫자여야합니다"
+            });
+        }
+
+        const tripResult = await pool.query(
+            `
+                SELECT id
+                FROM trips
+                WHERE id = $1
+            ` ,
+            [tripId]
+        );
+
+        if (tripResult.rows.length === 0) {
+            return res.status(404).json({
+                message: "해당 tripId를 찾을 수 없습니다."
+            })
+        }
+
+        const recordResult = await pool.query(
+            `
+                SELECT 
+                    id,
+                    trip_id AS "tripId",
+                    comment,
+                    image_path AS "imagePath",
+                    created_at AS "createdAt"
+                FROM records
+                WHERE trip_id = $1
+            `,
+            [tripId]
+        );
+        res.status(200).json({
+            //해당하는 result 배열을 전부 보내야함
+            records: recordResult.rows
+        });
+    }
+    catch (error) {
+        console.error("오류가 발생하였습니다", error);
+        res.status(500).json({
+            message: "기록 조회 중 오류 발생"
+        })
+    }
+});
+
+app.post("/api/trips/:selectedTripId/records", upload.single("image"), async (req, res) => {
+    try {
+        const tripId = Number(req.params.selectedTripId);
+        const tripResult = await pool.query(
+            `
+                SELECT id
+                FROM trips
+                WHERE id = $1
+            `
+            , [tripId]
+        );
+
+
+        // console.log("===== 기록 생성 요청 =====");
+        //     console.log("Content-Type:", req.headers["content-type"]);
+        //     console.log("req.body:", req.body);
+        //     console.log("req.file:", req.file);
+        //     console.log("uploadDir:", uploadDir);
+
+        if (tripResult.rows.length == 0) {
+            return res.status(404).json({
+                message: "해당 tripId를 찾을 수 없습니다."
+            });
+        }
+
+        const comment = req.body.comment;
+        const imagePath = req.file ? `/uploads/${req.file.filename}` : null;
+
+        const recordResult = await pool.query(
+            `
+                INSERT INTO records(
+                    trip_id,
+                    comment,
+                    image_path
+                )
+                VALUES ($1,$2,$3)
+                RETURNING
+                    id,
+                    trip_id AS "tripId",
+                    comment,
+                    image_path AS "imagePath",
+                    created_at AS "createdAt"
+            `,
+            [tripId, comment, imagePath]
+        );
+        res.status(201).json({
+            message: "기록이 저장되었습니다.",
+            record: recordResult.rows[0]
+        });
+    }
+    catch (error) {
+        console.error("기록 생성 오류 : ", error);
+
+        res.status(500).json({
+            message: "기록을 생성하던 중 오류가 발생하였습니다 ."
+        })
+    }
+});
+
+app.delete("/api/trips/:tripId/records/:recordId", async (req, res) => {
     const tripId = Number(req.params.tripId);
     const recordId = Number(req.params.recordId);
 
-    const trip = trips.find( (trip) => trip.id === tripId);
-    if(!trip){
-        return res.status(404).json({
-            message:"해당 tripId를 찾을 수 없습니다"
+    if (Number.isNaN(tripId) || Number.isNaN(recordId)) {
+        return res.status(400).json({
+            message: "tripId 또는 recordId 중 하나가 숫자가 아닙니다."
         });
     }
 
-    let record = trip.records.find((record)=> record.id === recordId);
-    if(!record){
-        return res.status(404).json({
-            message:"해당 recordId를 찾을 수 없습니다"
+    try {
+        const result = await pool.query(
+            `
+                DELETE FROM records
+                WHERE id = $1
+                    AND trip_id = $2
+                RETURNING
+                    id,
+                    trip_id AS "tripId",
+                    comment,
+                    image_path AS "imagePath",
+                    created_at AS "createdAt"
+                
+            `
+            ,
+            [recordId, tripId]
+        );
+        if (result.rows.length == 0) {
+            return res.status(404).json({
+                message: "삭제할 기록을 찾을 수 없습니다"
+            });
+        }
+
+        const deletedRecord = result.rows[0];
+
+        if (deletedRecord.imagePath) {
+            const imageFileName = path.basename(
+                deletedRecord.imagePath
+            );
+
+            const imageFilePath = path.join(
+                uploadDir,
+                imageFileName
+            );
+
+            try {
+                await fs.promises.unlink(imageFilePath);
+            }
+            catch (fileError) {
+                // 파일이 그 자리에 없는 것 괜찮음,다만 그 외 다른 에러
+                // 권한이 없거나 그 파일이 사용 중이거나 하는 오류를 알려주기 위해 넣음
+                if (fileError.code !== "ENOENT") {
+                    console.error(
+                        "이미지 파일 삭제 실패",
+                        fileError
+                    );
+                }
+            }
+
+        }
+
+
+        return res.status(200).json({
+            message: "기록이 삭제되었습니다.",
+            record: deletedRecord
         });
     }
+    catch (error) {
+        console.error("기록 삭제 실패 : ", error);
 
-    
-
-    if(req.body.comment !== undefined){
-        record.comment = req.body.comment;
+        return res.status(500).json({
+            message: "기록을 삭제하는 중 서버 오류가 발생하였습니다."
+        });
     }
-    if(req.file){
-        record.imagePath = `/uploads/${req.file.filename}`;
-    }
-
-    res.status(200).json({
-        message:"여행 기록이 수정되었습니다",
-        record : record
-    });
 });
 
-app.listen(PORT,()=>{
-    console.log(`서버 실행 중 : http://localhost:${PORT}`);
-    // console.log("현재 실행 위치:", process.cwd());
+app.put("/api/trips/:tripId/records/:recordId", upload.single("image"), async (req, res) => {
+    let databaseUpdated = false;
+
+    try {
+        const tripId = Number(req.params.tripId);
+        const recordId = Number(req.params.recordId);
+
+        if (Number.isNaN(tripId) || Number.isNaN(recordId)) {
+            if (req.file) {
+                try {
+                    await fs.promises.unlink(req.file.path);
+                }
+                catch (fileError) {
+                    //이미지가 이미 삭제된 경우에는 오류 처리를 안함
+                    if (fileError !== "ENOENT") {
+                        console.error("이미지 잘못 저장 됨", fileError);
+                    }
+                }
+            }
+
+            return res.status(400).json({
+                message: "tripId와 recordId 중 하나가 숫자가 아닙니다"
+            });
+        }
+
+        const newComment = req.body.comment?.trim() || null;
+
+        const newImagePath = req.file ? `/uploads/${req.file.filename}` : null;
+
+        if (!newComment && !newImagePath) {
+            return res.status(400).json({
+                message: "댓글이나 사진 중 하나는 입력해야합니다."
+            });
+        }
+
+        const originRecord = await pool.query(
+            `
+                    SELECT
+                        image_path
+                    FROM records
+                    WHERE id = $1
+                    AND trip_id = $2
+                `
+            ,[recordId, tripId]
+        );
+
+        //수정할 기록이 없는 경우
+        if (originRecord.rows.length == 0) {
+            await deleteFileIfExists(
+                req.file?.path,
+                "새 이미지 정리 실패"
+            );
+
+            return res.status(404).json({
+                message: "수정할 기록을 찾을 수 없습니다."
+            });
+        }
+
+        const oldImagePath = originRecord.rows[0].imagePath;
+
+        const updateResult = await pool.query(
+            `
+                    UPDATE records
+                    SET
+                        comment = $1,
+                        image_path = $2
+                    WHERE id = $3
+                    AND trip_id = $4
+                `,
+            [
+                newComment,
+                newImagePath,
+                recordId,
+                tripId
+            ]
+        );
+
+        if(updateResult.rowCount == 0){
+            await deleteFileIfExists(
+                req.file?.path,
+                "기록이 이미 삭제되었습니다"
+            );
+
+            return res.status(404).json({
+                message: "수정할 기록을 찾을 수 없습니다/"
+            });
+        }
+
+        if(oldImagePath){
+            const oldImageFileName = path.basename(oldImagePath);
+            const oldImageFilePath = path.join(uploadDir,oldImageFileName);
+
+            await deleteFileIfExists(oldImageFilePath,"기존 이미지 삭제 실패");
+        }
+
+        return res.status(200).json({
+            message:"기록이 수정되었습니다"
+        });
+    }
+    catch (error) {
+        console.error("에러 발생 ! ",error);
+        return res.status(500).json({
+            message:"기록을 수정하던 중 오류가 발생하였습니다"
+        });
+    }
 });
 
-//app.listen은 서버를 실행시키는 건가?
-//app.get("/") 이거는 / 요청패스에 대한 응답으로  알고 있는데 정확히 뭐지
+
+/////////////////////////////////////////////////////////////
+
+async function startServer() {
+    try {
+        await pool.query("SELECT 1");
+
+        app.listen(PORT, () => {
+            console.log(`서버 실행: http://localhost:${PORT}`);
+            console.log("PostgreSQL 연결 성공");
+        });
+    } catch (error) {
+        console.error("PostgreSQL 연결 실패:", error);
+        process.exit(1);
+    }
+}
+
+startServer();
+
+console.log("현재 실행 폴더:", process.cwd());
+console.log("DB_PASSWORD 자료형:", typeof process.env.DB_PASSWORD);
+console.log("DB_NAME:", process.env.DB_NAME);
+
+

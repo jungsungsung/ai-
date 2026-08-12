@@ -205,7 +205,7 @@ async function handleDeleteTrip() {
         const response = await fetch(`/api/trips/${selectedTripId}`, {
             method: "DELETE"
         });
-
+        
         const data = await response.json();
 
         if (!response.ok) {
@@ -422,7 +422,7 @@ async function updateRecord() {
         const response = await fetch(
     `/api/trips/${selectedTripId}/records/${editingRecordId}`,
     {
-        method: "PATCH",
+        method: "PUT",
         body: formData
     }
     );
