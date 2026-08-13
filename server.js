@@ -4,13 +4,19 @@ const path = require("path");
 const fs = require("fs");
 const pool = require("./db");
 
-const uploadDir = path.join(__dirname, "..", "uploads");
+const uploadDir = process.env.RAILWAY_VOLUME_MOUNT_PATH ||
+                path.join(__dirname, "..", "uploads");
+fs.mkdirSync(uploadDir,{
+    recursive:true
+});
+
+
 const upload = multer({ dest: uploadDir });
 
 
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 let trips = [];
 let nextTripId = 0;
