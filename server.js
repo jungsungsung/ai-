@@ -3,6 +3,7 @@ const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
 const pool = require("./db");
+const bcrypt = require("bcrypt");
 
 const uploadDir = process.env.RAILWAY_VOLUME_MOUNT_PATH ||
                 path.join(__dirname, "..", "uploads");
@@ -58,6 +59,80 @@ async function deleteFileIfExists(
 }
 
 
+// 회원가입 API
+app.post("/api/auth/signup", async (req, res) => {
+    try {
+        const { username, password } = req.body;
+
+        // username과 password가 문자열인지 확인
+        if (
+            typeof username !== "string" ||
+            typeof password !== "string"
+        ) {
+            return res.status(400).json({
+                message: "사용자명과 비밀번호를 입력해주세요."
+            });
+        }
+
+        // 사용자명 앞뒤 공백 제거
+        const trimmedUsername = username.trim();
+
+        if (trimmedUsername.length === 0) {
+            return res.status(400).json({
+                message: "사용자명을 입력해주세요."
+            });
+        }
+
+        if (trimmedUsername.length > 50) {
+            return res.status(400).json({
+                message: "사용자명은 50자 이하여야 합니다."
+            });
+        }
+
+        if (password.length < 8) {
+            return res.status(400).json({
+                message: "비밀번호는 8자 이상이어야 합니다."
+            });
+        }
+
+        // 비밀번호 원문을 해시값으로 변환
+        const passwordHash = await bcrypt.hash(password, 12);
+
+        // users 테이블에 사용자 저장
+        const result = await pool.query(
+            `
+                INSERT INTO users (
+                    username,
+                    password_hash
+                )
+                VALUES ($1, $2)
+                RETURNING
+                    id,
+                    username,
+                    created_at AS "createdAt"
+            `,
+            [trimmedUsername, passwordHash]
+        );
+
+        return res.status(201).json({
+            message: "회원가입이 완료되었습니다.",
+            user: result.rows[0]
+        });
+    } catch (error) {
+        // username의 UNIQUE 조건을 위반한 경우
+        if (error.code === "23505") {
+            return res.status(409).json({
+                message: "이미 사용 중인 사용자명입니다."
+            });
+        }
+
+        console.error("회원가입 실패:", error);
+
+        return res.status(500).json({
+            message: "회원가입에 실패했습니다."
+        });
+    }
+});
 
 //여행 관련 api
 
