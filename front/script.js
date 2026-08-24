@@ -28,9 +28,14 @@ window.addEventListener("DOMContentLoaded", () => {
     const imagePreview =
     document.querySelector("#imagePreview");
 
+    
     const recordSubmitButton = document.querySelector("#recordSubmitButton");
     const cancelEditButton = document.querySelector("#cancelEditButton");
     const recordList = document.querySelector("#recordList");
+
+    const signupForm = document.getElementById("signupForm");
+    const loginForm = document.getElementById("loginForm");
+    
 
     // 필요한 HTML 요소가 없으면 실행을 중단해서 원인을 바로 확인할 수 있게 한다.
     const requiredElements = {
@@ -535,4 +540,75 @@ function formatDate(dateString) {
 
     return date.toLocaleString("ko-KR");
 }
+
+signupForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const username = document.getElementById("signupUsername").value;
+    const password = document.getElementById("signupPassword").value;
+
+    try {
+        const response = await fetch("/api/auth/signup", {
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                username: username,
+                password: password
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            alert(data.message);
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        console.error("회원가입 요청 실패:", error);
+        alert("서버와 통신하는 중 오류가 발생했습니다.");
+    }
 });
+
+
+
+loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const username = document.getElementById("loginUsername").value;
+    const password = document.getElementById("loginPassword").value;
+
+    try {
+        const response = await fetch("/api/auth/login", {
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                username: username,
+                password: password
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            alert(data.message);
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        console.error("로그인 요청 실패:", error);
+        alert("서버와 통신하는 중 오류가 발생했습니다.");
+    }
+});
+
+
+});
+

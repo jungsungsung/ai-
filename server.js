@@ -103,7 +103,7 @@ app.post("/api/auth/login", async (req, res) => {
             `
                 SELECT
                     id,
-                    username,
+                    username,   
                     password_hash
                 FROM users
                 WHERE username = $1
