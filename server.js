@@ -2,6 +2,8 @@ const express = require("express");
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
+const session = require("express-session");
+const pgSession = require("connect-pg-simple")(session);
 const pool = require("./db");
 const bcrypt = require("bcrypt");
 
@@ -24,8 +26,31 @@ let nextTripId = 0;
 let nextRecordId = 0;
 
 
+app.set("trust proxy", 1);
 
 app.use(express.json());
+
+app.use(
+    session({
+        store: new pgSession({
+            pool: pool,
+            createTableIfMissing: true
+        }),
+
+        secret: process.env.SESSION_SECRET,
+
+        resave: false,
+
+        saveUninitialized: false,
+
+        cookie: {
+            httpOnly: true,
+            secure: "auto",
+            sameSite: "lax",
+            maxAge: 1000 * 60 * 60 * 24 * 7
+        }
+    })
+);
 // app.use(express.urlencoded);
 // app.use(express.static("front"));
 app.use(
@@ -58,6 +83,99 @@ async function deleteFileIfExists(
     }
 }
 
+// 로그인 API
+app.post("/api/auth/login", async (req, res) => {
+    try {
+        // 1. 프론트에서 보낸 아이디와 비밀번호 꺼내기
+        const { username, password } = req.body;
+
+
+        // 2. 아이디나 비밀번호를 안 보냈으면 잘못된 요청
+        if (!username || !password) {
+            return res.status(400).json({
+                message: "아이디와 비밀번호를 모두 입력해주세요."
+            });
+        }
+
+
+        // 3. DB에서 해당 username을 가진 사용자 찾기
+        const result = await pool.query(
+            `
+                SELECT
+                    id,
+                    username,
+                    password_hash
+                FROM users
+                WHERE username = $1
+            `,
+            [username]
+        );
+
+
+        // 4. 그런 사용자가 없으면 로그인 실패
+        if (result.rows.length === 0) {
+            return res.status(401).json({
+                message: "아이디 또는 비밀번호가 올바르지 않습니다."
+            });
+        }
+
+
+        const user = result.rows[0];
+
+
+        // 5. 입력한 비밀번호와 DB의 암호화된 비밀번호 비교
+        const isPasswordCorrect = await bcrypt.compare(
+            password,
+            user.password_hash
+        );
+
+
+        // 6. 비밀번호가 다르면 로그인 실패
+        if (!isPasswordCorrect) {
+            return res.status(401).json({
+                message: "아이디 또는 비밀번호가 올바르지 않습니다."
+            });
+        }
+
+
+        // 7. 로그인 성공
+        // 세션 안에 이 사용자의 id를 저장
+        req.session.userId = user.id;
+
+
+        // 8. 성공 응답
+        return res.status(200).json({
+            message: "로그인 성공",
+            username: user.username
+        });
+
+    } catch (error) {       
+        console.error("로그인 오류:", error);
+
+        return res.status(500).json({
+            message: "서버 오류가 발생했습니다."
+        });
+    }
+});
+
+//로그아웃 API
+app.post("/api/auth/logout", (req, res) => {
+    req.session.destroy((error) => {
+        if (error) {
+            console.error("로그아웃 오류:", error);
+
+            return res.status(500).json({
+                message: "로그아웃 중 오류가 발생했습니다."
+            });
+        }
+
+        res.clearCookie("connect.sid");
+
+        return res.status(200).json({
+            message: "로그아웃 성공"
+        });
+    });
+});
 
 // 회원가입 API
 app.post("/api/auth/signup", async (req, res) => {
