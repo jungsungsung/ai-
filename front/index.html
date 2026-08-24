@@ -10,6 +10,8 @@
 </head>
 
 <body>
+    <section id="authSection">
+
     <section id="loginSection">
         <h2>로그인</h2>
 
@@ -30,23 +32,30 @@
         <p id="loginMessage" class="message"></p>
     </section>
 
-    <form id="signupForm">
-        <div class="input-group">
-            <label for="signupUsername">아이디</label>
-            <input type="text" id="signupUsername" placeholder="아이디" required />
-        </div>
 
-        <div class="input-group">
-            <label for="signupPassword">비밀번호</label>
-            <input type="password" id="signupPassword" placeholder="비밀번호" required />
-        </div>
+    <section id="signupSection">
+        <h2>회원가입</h2>
 
-        <button type="submit">회원가입</button>
-    </form>
+        <form id="signupForm">
+            <div class="input-group">
+                <label for="signupUsername">아이디</label>
+                <input type="text" id="signupUsername" placeholder="아이디" required />
+            </div>
 
+            <div class="input-group">
+                <label for="signupPassword">비밀번호</label>
+                <input type="password" id="signupPassword" placeholder="비밀번호" required />
+            </div>
 
+            <button type="submit">회원가입</button>
+        </form>
 
-    <main class="app">
+        <p id="signupMessage" class="message"></p>
+    </section>
+
+</section>  
+
+    <main id="appSection" class="app" style="display: none;">
         <header class="app-header">
             <h1>여행 기록</h1>
             <p>여행을 만들고, 각 여행 안에 사진과 한줄 기록을 남긴다.</p>

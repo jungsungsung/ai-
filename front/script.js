@@ -33,6 +33,9 @@ window.addEventListener("DOMContentLoaded", () => {
     const cancelEditButton = document.querySelector("#cancelEditButton");
     const recordList = document.querySelector("#recordList");
 
+    const authSection = document.getElementById("authSection");
+    const appSection = document.getElementById("appSection");
+
     const signupForm = document.getElementById("signupForm");
     const loginForm = document.getElementById("loginForm");
     
@@ -600,8 +603,11 @@ loginForm.addEventListener("submit", async (event) => {
 
         if (response.ok) {
             alert(data.message);
+            authSection.style.display = "none";
+            appSection.style.display = "block";
         } else {
             alert(data.message);
+            
         }
     } catch (error) {
         console.error("로그인 요청 실패:", error);
