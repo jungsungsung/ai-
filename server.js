@@ -287,7 +287,7 @@ app.get("/api/trips", async (req, res) => {
 
 });
 
-// 
+// 여행 생성 API
 app.post("/api/trips", async (req, res) => {
     const {
         title,
@@ -302,16 +302,22 @@ app.post("/api/trips", async (req, res) => {
         });
     }
 
+   
+
     try {
+        //서버에 저장된 세션에서 userId를 꺼내옴 
+        
+        const userId = req.session.userId;
         const result = await pool.query(
             `
             INSERT INTO trips (
+                user_id,
                 title,
                 location,
                 start_date,
                 end_date
             )
-            VALUES ($1, $2, $3, $4)
+            VALUES ($1, $2, $3, $4, $5)
             RETURNING
                 id,
                 title,
@@ -322,6 +328,7 @@ app.post("/api/trips", async (req, res) => {
                 end_date - start_date AS duration
             `,
             [
+                userId,
                 title,
                 location,
                 startDate,
@@ -337,8 +344,9 @@ app.post("/api/trips", async (req, res) => {
         });
     } catch (error) {
         console.error("여행 생성 오류:", error);
-
+         console.log(req.session);
         res.status(500).json({
+           
             message: "여행을 저장하지 못했습니다."
         });
     }
@@ -397,6 +405,7 @@ app.delete("/api/trips/:tripId", async (req, res) => {
 app.get("/api/trips/:tripId/records", async (req, res) => {
     try {
         const tripId = Number(req.params.tripId);
+        const userId = req.session.userId;
 
         if (Number.isNaN(tripId)) {
             return res.status(400).json({
@@ -404,13 +413,15 @@ app.get("/api/trips/:tripId/records", async (req, res) => {
             });
         }
 
+        //지금 고른 기록이 로그인한 유저의 기록인지 확인
         const tripResult = await pool.query(
             `
                 SELECT id
                 FROM trips
                 WHERE id = $1
+                AND user_id = $2
             ` ,
-            [tripId]
+            [tripId,userId]
         );
 
         if (tripResult.rows.length === 0) {
@@ -448,13 +459,16 @@ app.get("/api/trips/:tripId/records", async (req, res) => {
 app.post("/api/trips/:selectedTripId/records", upload.single("image"), async (req, res) => {
     try {
         const tripId = Number(req.params.selectedTripId);
+        const userId = req.session.userId;
+
         const tripResult = await pool.query(
             `
                 SELECT id
                 FROM trips
                 WHERE id = $1
+                AND user_id = $2
             `
-            , [tripId]
+            , [tripId,userId]
         );
 
 
@@ -508,6 +522,8 @@ app.delete("/api/trips/:tripId/records/:recordId", async (req, res) => {
     const tripId = Number(req.params.tripId);
     const recordId = Number(req.params.recordId);
 
+    const userId = req.session.userId;
+
     if (Number.isNaN(tripId) || Number.isNaN(recordId)) {
         return res.status(400).json({
             message: "tripId 또는 recordId 중 하나가 숫자가 아닙니다."
@@ -520,6 +536,7 @@ app.delete("/api/trips/:tripId/records/:recordId", async (req, res) => {
                 DELETE FROM records
                 WHERE id = $1
                     AND trip_id = $2
+                    AND user_id = $3
                 RETURNING
                     id,
                     trip_id AS "tripId",
@@ -529,7 +546,7 @@ app.delete("/api/trips/:tripId/records/:recordId", async (req, res) => {
                 
             `
             ,
-            [recordId, tripId]
+            [recordId, tripId, userId]
         );
         if (result.rows.length == 0) {
             return res.status(404).json({

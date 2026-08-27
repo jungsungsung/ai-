@@ -75,8 +75,7 @@ window.addEventListener("DOMContentLoaded", () => {
     cancelEditButton.addEventListener("click", resetRecordForm);
     recordImage.addEventListener("change", showImagePreview);
 
-    // 모든 DOM 요소와 이벤트 등록이 끝난 뒤 최초 데이터를 불러온다.
-    loadTrips();
+   
 
     async function loadTrips() {
         try {
@@ -603,11 +602,11 @@ loginForm.addEventListener("submit", async (event) => {
 
         if (response.ok) {
             alert(data.message);
+            loadTrips();
             authSection.style.display = "none";
             appSection.style.display = "block";
         } else {
             alert(data.message);
-            
         }
     } catch (error) {
         console.error("로그인 요청 실패:", error);
