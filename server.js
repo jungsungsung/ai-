@@ -8,9 +8,9 @@ const pool = require("./db");
 const bcrypt = require("bcrypt");
 
 const uploadDir = process.env.RAILWAY_VOLUME_MOUNT_PATH ||
-                path.join(__dirname, "..", "uploads");
-fs.mkdirSync(uploadDir,{
-    recursive:true
+    path.join(__dirname, "..", "uploads");
+fs.mkdirSync(uploadDir, {
+    recursive: true
 });
 
 
@@ -149,7 +149,7 @@ app.post("/api/auth/login", async (req, res) => {
             username: user.username
         });
 
-    } catch (error) {       
+    } catch (error) {
         console.error("로그인 오류:", error);
 
         return res.status(500).json({
@@ -302,11 +302,11 @@ app.post("/api/trips", async (req, res) => {
         });
     }
 
-   
+
 
     try {
         //서버에 저장된 세션에서 userId를 꺼내옴 
-        
+
         const userId = req.session.userId;
         const result = await pool.query(
             `
@@ -344,9 +344,9 @@ app.post("/api/trips", async (req, res) => {
         });
     } catch (error) {
         console.error("여행 생성 오류:", error);
-         console.log(req.session);
+        console.log(req.session);
         res.status(500).json({
-           
+
             message: "여행을 저장하지 못했습니다."
         });
     }
@@ -421,7 +421,7 @@ app.get("/api/trips/:tripId/records", async (req, res) => {
                 WHERE id = $1
                 AND user_id = $2
             ` ,
-            [tripId,userId]
+            [tripId, userId]
         );
 
         if (tripResult.rows.length === 0) {
@@ -468,7 +468,7 @@ app.post("/api/trips/:selectedTripId/records", upload.single("image"), async (re
                 WHERE id = $1
                 AND user_id = $2
             `
-            , [tripId,userId]
+            , [tripId, userId]
         );
 
 
@@ -487,23 +487,31 @@ app.post("/api/trips/:selectedTripId/records", upload.single("image"), async (re
         const comment = req.body.comment;
         const imagePath = req.file ? `/uploads/${req.file.filename}` : null;
 
-        const recordResult = await pool.query(
-            `
-                INSERT INTO records(
-                    trip_id,
-                    comment,
-                    image_path
-                )
-                VALUES ($1,$2,$3)
-                RETURNING
-                    id,
-                    trip_id AS "tripId",
-                    comment,
-                    image_path AS "imagePath",
-                    created_at AS "createdAt"
-            `,
-            [tripId, comment, imagePath]
-        );
+        const recordResult = await pool.query(`
+    INSERT INTO records (
+        trip_id,
+        comment,
+        image_path
+    )
+    SELECT
+        id,
+        $2,
+        $3
+    FROM trips
+    WHERE id = $1
+      AND user_id = $4
+    RETURNING
+        id,
+        trip_id AS "tripId",
+        comment,
+        image_path AS "imagePath",
+        created_at AS "createdAt"
+`, [
+            tripId,
+            comment,
+            imagePath,
+            userId
+        ]);
         res.status(201).json({
             message: "기록이 저장되었습니다.",
             record: recordResult.rows[0]
@@ -640,7 +648,7 @@ app.put("/api/trips/:tripId/records/:recordId", upload.single("image"), async (r
                     WHERE id = $1
                     AND trip_id = $2
                 `
-            ,[recordId, tripId]
+            , [recordId, tripId]
         );
 
         //수정할 기록이 없는 경우
@@ -674,7 +682,7 @@ app.put("/api/trips/:tripId/records/:recordId", upload.single("image"), async (r
             ]
         );
 
-        if(updateResult.rowCount == 0){
+        if (updateResult.rowCount == 0) {
             await deleteFileIfExists(
                 req.file?.path,
                 "기록이 이미 삭제되었습니다"
@@ -685,21 +693,21 @@ app.put("/api/trips/:tripId/records/:recordId", upload.single("image"), async (r
             });
         }
 
-        if(oldImagePath){
+        if (oldImagePath) {
             const oldImageFileName = path.basename(oldImagePath);
-            const oldImageFilePath = path.join(uploadDir,oldImageFileName);
+            const oldImageFilePath = path.join(uploadDir, oldImageFileName);
 
-            await deleteFileIfExists(oldImageFilePath,"기존 이미지 삭제 실패");
+            await deleteFileIfExists(oldImageFilePath, "기존 이미지 삭제 실패");
         }
 
         return res.status(200).json({
-            message:"기록이 수정되었습니다"
+            message: "기록이 수정되었습니다"
         });
     }
     catch (error) {
-        console.error("에러 발생 ! ",error);
+        console.error("에러 발생 ! ", error);
         return res.status(500).json({
-            message:"기록을 수정하던 중 오류가 발생하였습니다"
+            message: "기록을 수정하던 중 오류가 발생하였습니다"
         });
     }
 });
