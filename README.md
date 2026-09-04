@@ -1,11 +1,13 @@
-✈️ 여행 기록 추천 서비스
+# ✈️ 여행 기록 추천 서비스
 
-여행의 순간을 기록하고, AI가 추천하는 여행 미션을 수행하며
-예상하지 못한 우연한 순간까지 남길 수 있는 여행 기록 서비스
+> 여행의 순간을 기록하고, AI가 추천하는 여행 미션을 수행하며  
+> 예상하지 못한 우연한 순간까지 남길 수 있는 여행 기록 서비스
 
-🌐 서비스 바로가기
-🚀 배포된 서비스
-📝 개발 과정 및 학습 기록 (Notion)
+## 🔗 바로가기
+
+- 🚀 **배포된 서비스:** https://ai-production-f0c1.up.railway.app/
+- 📝 **개발 과정 및 학습 기록 (Notion):** https://app.notion.com/p/395f3d18a56c80e18ec7c73ebe475e46?source=copy_link
+
 ---
 
 ## 📌 프로젝트 개요
@@ -338,7 +340,7 @@ Session ID를 Cookie에 저장
 
 ### 서비스 주소
 
-👉 [https://ai-production-f0c1.up.railway.app/](https://ai-production-f0c1.up.railway.app/)
+👉 https://ai-production-f0c1.up.railway.app/
 
 배포 환경에서는 다음 요소들을 사용합니다.
 
