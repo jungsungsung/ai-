@@ -258,7 +258,9 @@ app.post("/api/auth/signup", async (req, res) => {
 // 여행 기록 조회
 app.get("/api/trips", async (req, res) => {
     try {
+        const userId = req.session.userId;
         const result = await pool.query(`
+        
             
         SELECT
             id,
@@ -270,8 +272,10 @@ app.get("/api/trips", async (req, res) => {
             end_date - start_date AS duration
         
         FROM trips
+        WHERE user_id = $1
         ORDER BY id ASC
-        `);
+        `,
+        [userId]);
 
         res.status(200).json({
             trips: result.rows
@@ -357,13 +361,15 @@ app.post("/api/trips", async (req, res) => {
 app.delete("/api/trips/:tripId", async (req, res) => {
     try {
         const tripId = Number(req.params.tripId);
-
+        const userId = req.session.userId;
 
 
         const result = await pool.query(
             `
             DELETE FROM trips
             WHERE id = $1
+            AND user_id = $2
+
             RETURNING
                 id,
                 title,
@@ -373,7 +379,7 @@ app.delete("/api/trips/:tripId", async (req, res) => {
                 created_at AS "createdAt"
             `
             ,
-            [tripId]
+            [tripId,userId]
         );
         if (result.rows.length === 0) {
             return res.status(404).json({
@@ -530,7 +536,6 @@ app.delete("/api/trips/:tripId/records/:recordId", async (req, res) => {
     const tripId = Number(req.params.tripId);
     const recordId = Number(req.params.recordId);
 
-    const userId = req.session.userId;
 
     if (Number.isNaN(tripId) || Number.isNaN(recordId)) {
         return res.status(400).json({
@@ -543,8 +548,7 @@ app.delete("/api/trips/:tripId/records/:recordId", async (req, res) => {
             `
                 DELETE FROM records
                 WHERE id = $1
-                    AND trip_id = $2
-                    AND user_id = $3
+                AND trip_id = $2
                 RETURNING
                     id,
                     trip_id AS "tripId",
@@ -554,7 +558,7 @@ app.delete("/api/trips/:tripId/records/:recordId", async (req, res) => {
                 
             `
             ,
-            [recordId, tripId, userId]
+            [recordId, tripId]
         );
         if (result.rows.length == 0) {
             return res.status(404).json({
